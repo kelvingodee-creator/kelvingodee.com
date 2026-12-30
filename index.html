@@ -193,6 +193,7 @@
   .chat.open form{width:100%}.chat.open form,.na:not([data-over]):not([data-scene=keuze]):not([data-scene=methode]):not([data-scene=werk]) .chat form{opacity:1;visibility:visible;pointer-events:auto;transition:width .55s cubic-bezier(.2,1.25,.35,1),opacity .3s}
   .chat form:hover,.chat form:focus-within{box-shadow:inset 0 0 0 1.5px #efe9e6,0 14px 40px -14px #000}
   .chat textarea{flex:1;min-width:0;box-sizing:border-box;resize:none;min-height:48px;margin:0;padding:12px 0 12px 16px;border:0;background:none;color:#f6f1ee;font:500 17px/24px 'Funnel Display',system-ui,sans-serif;outline:0;scrollbar-width:none}
+  .chat:not(.open) textarea{white-space:nowrap;overflow:hidden}
   .chat textarea::placeholder{color:#f6f1eeb8}
   .weckpot .chat .kruis{all:unset;display:none;flex:none;width:48px;height:48px;border-radius:50%;place-items:center;cursor:pointer;color:#f6f1eecc;margin-right:-14px}.weckpot .chat.open .kruis{display:grid}.weckpot .chat .kruis:hover{color:#fff}.weckpot .chat .kruis:focus-visible{outline:2px solid #f6f1ee}.kruis svg{width:15px}
   .weckpot .chat .bol{all:unset;flex:none;position:relative;overflow:hidden;cursor:pointer;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;background:radial-gradient(circle at 34% 20%,#ffffff85,#fff0 42%),linear-gradient(165deg,var(--b0),var(--b1) 48%,var(--b2));box-shadow:0 6px 26px -4px var(--b1)}
@@ -216,7 +217,10 @@
     .blad .slot{position:static;align-items:flex-start;text-align:left;margin-top:2.3em}.blad .rij{justify-content:flex-start}
     .methode .onder{left:6vw;bottom:18px}
     .chat{--kol:calc(100vw - 24px);right:12px}.chat .log{left:0}.chat form{bottom:calc(12px + var(--toets,0px))}.ballon{max-width:82vw}
-    .weckpot .chat:not(.open) form{opacity:0;visibility:hidden;pointer-events:none}[data-chat] .intro{opacity:0!important}[data-chat]>canvas{opacity:.55}
+    /* telefoon: het balkje komt pas als de pot open is, naast "Close the jar" */
+    .weckpot:not(.boven) .chat:not(.open) form{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+    .chat:not(.open) form{width:min(176px,44vw)}.weckpot.boven>button.zichtbaar:not(.skip){left:16px;bottom:18px;transform:none}
+    [data-chat] .intro{opacity:0!important}[data-chat]>canvas{opacity:.55}
     .werk nav{bottom:16px}
     .rol{-webkit-mask:linear-gradient(#0000 62px,#000 96px);mask:linear-gradient(#0000 62px,#000 96px)}
     .intro .kolom{width:auto;right:6vw;top:max(76px,4vh);transform:none}
@@ -1258,7 +1262,7 @@ window.pot = weckpot(document.getElementById('weckpot'), {tekst:'in'});
   const root = document.getElementById('weckpot'), pot = window.pot, veld = document.createElement('div');
   veld.className = 'intro'; veld.setAttribute('aria-hidden', 'true');
   const lezer = document.createElement('p'); lezer.className = 'alleen-lezer';
-  lezer.textContent = [TEKST.hallo, TEKST.ik+' '+TITELS.map(t => t.toLowerCase()).join(', ')+'.', 'Work for '+KLANTEN.flat().join(', ')+'.', TEKST.band, TEKST.hulp, TEKST.vraag].join(' ');
+  lezer.textContent = [TEKST.hallo, TEKST.ik+' '+TITELS.map(t => t.toLowerCase()).join(', ')+'.', 'Worked for '+KLANTEN.flat().join(', ')+'.', TEKST.band, TEKST.hulp, TEKST.vraag].join(' ');
   const skip = document.createElement('button'); skip.type = 'button'; skip.className = 'skip'; skip.textContent = 'Skip intro';
   root.append(lezer, veld, skip);
 
@@ -1321,7 +1325,7 @@ window.pot = weckpot(document.getElementById('weckpot'), {tekst:'in'});
 
   /* klanten: drie rijen namen die als een lopende band voorbij rijden */
   async function merken(){
-    const el = document.createElement('div'), kop = document.createElement('p'); el.className = 'merken'; kop.textContent = 'Work for'; el.append(kop); veld.append(el);
+    const el = document.createElement('div'), kop = document.createElement('p'); el.className = 'merken'; kop.textContent = 'Worked for'; el.append(kop); veld.append(el);
     kop.animate([{transform:'translateY(40px)', opacity:0}, {transform:'none', opacity:1}], {duration:420, easing:UIT, fill:'backwards'});
     KLANTEN.forEach((n, i) => {
       const r = document.createElement('div'); el.append(r); n.forEach(t => { const b = document.createElement('b'); b.textContent = t; r.append(b); });
@@ -1769,7 +1773,7 @@ window.pot = weckpot(document.getElementById('weckpot'), {tekst:'in'});
   function hindernissen(){
     const nu = performance.now(); if (nu-hinT < 160) return hin; hinT = nu; const o = root.getBoundingClientRect(), els = [...snel.children];
     if (scene === 'keuze') els.push(oNieuw, oWerk, kTerug, kVraag); else if (scene === 'methode'){ els.push(mTerug); if (klein() || naast) els.push(blad); } else if (!scene) els.push(root.querySelector('.zichtbaar'), tip);
-    if (!klein()) els.push(vorm); els.push(...lucht.map(q => q.e));       // ballen botsen ook tegen de berichten
+    if (!klein() || root.classList.contains('boven')) els.push(vorm); if (root.dataset.chat && !klein()) els.push(...lucht.map(q => q.e));       // ballen botsen ook tegen de berichten, op een telefoon is daar geen ruimte voor
     hin = els.filter(Boolean).map(e => { let r; if (e === tip){ const g = document.createRange(); g.selectNodeContents(e); r = g.getBoundingClientRect(); } else r = e.getBoundingClientRect(); const q = e === blad && naast ? 0 : e === blad ? 26 : 0; return [r.left-o.left, r.top-o.top+q, r.right-o.left, r.bottom-o.top]; }).filter(r => r[2] > r[0]);
     return hin;
   }
@@ -1848,7 +1852,8 @@ window.pot = weckpot(document.getElementById('weckpot'), {tekst:'in'});
   }
   function zweef(){ if (!luchtRaf){ luchtT = 0; luchtRaf = requestAnimationFrame(zweefStap); } }
   function zweefStap(t){
-    const dt = Math.min(.034, (t-(luchtT || t-16))/1000); luchtT = t; const B = log.clientWidth, kol = venster.clientWidth, boven = klein() ? 72 : 84, onder = vorm.offsetTop-14, KIER = 8;
+    const dt = Math.min(.034, (t-(luchtT || t-16))/1000); luchtT = t; const B = log.clientWidth, kol = venster.clientWidth, boven = (klein() ? 72 : 84)+(klein() && window.visualViewport ? Math.max(0, visualViewport.offsetTop-root.getBoundingClientRect().top) : 0),   // blijft in beeld als het toetsenbord de pagina opschuift
+       onder = vorm.offsetTop-14, KIER = 8;
     const tot = lucht.reduce((n, q) => n+q.h+KIER, -KIER), over = Math.max(0, tot-(onder-boven)); terugrol = klem(terugrol, 0, over); log.classList.toggle('vol', over > 0);
     const top = boven-over+terugrol;
     for (let n = 0; n < 3; n++){ const h = dt/3; let dak = top, vorige = null;
@@ -1862,7 +1867,7 @@ window.pot = weckpot(document.getElementById('weckpot'), {tekst:'in'});
           const klap = q.v-(vorige ? vorige.v : 0); q.y = dak; if (klap < -40){ const k = Math.min(1, -klap/520); q.sv -= k*3.2; q.va += (q.x+q.w/2 > B/2 ? -1 : 1)*k*70; q.u += (Math.random()-.5)*k*150; if (vorige){ vorige.v -= k*150; vorige.va += (Math.random()-.5)*k*60; vorige.sv -= k*1.6; } }
           q.v = (vorige ? vorige.v*.3 : 0)-klap*(klap < -40 ? .42 : 0);
         }
-        q.va += (-q.a*130-q.va*7)*h; q.a += q.va*h; q.sv += ((1-q.s)*300-q.sv*15)*h; q.s += q.sv*h;
+        q.va = klem(q.va+(-q.a*130-q.va*9)*h, -70, 70); q.a = klem(q.a+q.va*h, -6, 6); q.sv += ((1-q.s)*300-q.sv*15)*h; q.s += q.sv*h;
         if (!q.tik && q.y < H2()*.62){ q.tik = true; if (!root.dataset.over && !scene && pot.state === 'closed') pot.tik(.55, -1); }        // stoot onderweg tegen de pot
         dak = q.y+q.h+KIER; vorige = q;
       }
@@ -1894,12 +1899,12 @@ window.pot = weckpot(document.getElementById('weckpot'), {tekst:'in'});
     e.preventDefault(); const t = veldje.value.trim(); if (!t) return veldje.focus(); veldje.value = ''; groei(); ballon(t, true); stuur.animate([{transform:'scale(1)'},{transform:'scale(1.16,.80)'},{transform:'scale(.90,1.12) translateY(-7px)'},{transform:'scale(1.05,.96)'},{transform:'scale(1)'}], {duration:rustig.matches ? 0 : 520, easing:'ease-out'});
     const m = /^\S+@\S+$/.test(t), goed = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/.test(t);
     if (m && vragen.length) goed ? verstuur(t) : antwoord(CHAT.fout); else { vragen.push(t); if (bekend) return verstuur(bekend); antwoord(CHAT.antwoord); }
-    veldje.placeholder = vragen.length ? 'Your email address' : 'Your message';
+    veldje.placeholder = vragen.length ? 'Your email' : 'Your message';
   });
   const groei = () => { veldje.style.height = 'auto'; veldje.style.height = veldje.value ? Math.min(116, veldje.scrollHeight)+'px' : ''; };
   veldje.addEventListener('input', groei); veldje.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); vorm.requestSubmit(); } });
-  vorm.addEventListener('transitionend', e => { if (e.target === vorm && e.propertyName === 'width') groei(); }); veldje.addEventListener('focus', () => { if (!root.dataset.chat) chat(true); }); dicht.addEventListener('click', () => chat(false));
-  if (window.visualViewport) visualViewport.addEventListener('resize', () => { root.style.setProperty('--toets', Math.max(0, innerHeight-visualViewport.height-visualViewport.offsetTop)+'px'); });
+  vorm.addEventListener('transitionend', e => { if (e.target === vorm && e.propertyName === 'width') groei(); }); veldje.addEventListener('focus', () => { if (!root.dataset.chat) chat(true); }); veldje.addEventListener('click', () => { if (!root.dataset.chat) chat(true); }); dicht.addEventListener('click', () => chat(false));
+  if (window.visualViewport) for (const g of ['resize', 'scroll']) visualViewport.addEventListener(g, () => root.style.setProperty('--toets', Math.max(0, root.getBoundingClientRect().bottom-visualViewport.height-visualViewport.offsetTop)+'px'));
 
   addEventListener('keydown', e => {
     if (root.dataset.chat){ if (e.key === 'Escape') chat(false); return; }
@@ -1966,9 +1971,10 @@ window.pot = weckpot(document.getElementById('weckpot'), {tekst:'in'});
 
   /* ---------- knoppen linksboven ---------- */
   const snel = el('nav', 'snel'); snel.setAttribute('aria-label', 'Quick links'); root.insertBefore(snel, root.firstChild);
-  const overNaam = () => root.clientWidth < 700 ? 'About & CV' : 'About & CV', kOver = el('button', '', snel, overNaam()), kContact = el('button', '', snel, 'Contact'); kOver.type = kContact.type = 'button'; kOver.setAttribute('aria-expanded', false); kContact.setAttribute('aria-expanded', false);
+  const overNaam = () => root.clientWidth < 700 ? 'About' : 'About & CV', kOver = el('button', '', snel, overNaam()), kContact = el('button', '', snel, 'Contact'); kOver.type = kContact.type = 'button'; kOver.setAttribute('aria-expanded', false); kContact.setAttribute('aria-expanded', false);
   function overMij(aan){ if (root.dataset.chat) chat(false); if (aan){ if (!root.style.getPropertyValue('--b0')) kleur(bal); root.dataset.over = '1'; over.scrollTop = 0; vast_ = 0; ov.eerst = true; ov.t = 0; ovMaat(); if (!ov.raf) ov.raf = requestAnimationFrame(ovLoop); } else delete root.dataset.over; over.inert = !aan; achter(); kOver.textContent = aan ? 'Close' : overNaam(); kOver.setAttribute('aria-expanded', !!aan); kOver.setAttribute('aria-label', aan ? 'Close About and CV' : 'About and CV'); if (aan) over.focus({preventScroll:true}); else kOver.focus({preventScroll:true}); }
   kOver.addEventListener('click', () => overMij(!root.dataset.over)); kContact.addEventListener('click', () => chat(!root.dataset.chat));
+  setInterval(() => root.classList.toggle('boven', pot.state === 'above'), 150);
   kleur(0);                                                // het verzendknopje heeft meteen kleur
   kOver.setAttribute('aria-label', 'About and CV'); addEventListener('resize', () => { if (!root.dataset.over) kOver.textContent = overNaam(); });
 }
